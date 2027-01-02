@@ -85,11 +85,7 @@ void AIGroup::moveToPlacesOfTheirOwn(const Coord3D &pos, bool attackMove, Comman
 		}
 		if (!ai->isDoingGroundMovement())
 		{
-			ai->aiMoveToPosition(pos, source);
-			if (attackMove)
-			{
-				ai->armAttackMove(ai->stateMachine().goalPosition());
-			}
+			attackMove ? (void)ai->aiAttackMoveToPosition(pos, source) : ai->aiMoveToPosition(pos, source);
 			continue;
 		}
 		PathfindObject &adapter = world.adapterFor(*o);
@@ -115,15 +111,12 @@ void AIGroup::moveToPlacesOfTheirOwn(const Coord3D &pos, bool attackMove, Comman
 	{
 		if (p.large && !world.adapterFor(*p.unit).isKindOf(PK_HORDE))
 		{
-			p.ai->aiMoveToPositionAndOrientate(p.at, pf.goalAngle(p.unit->getID()), source); // it stops as its place was reserved
+			const float angle = pf.goalAngle(p.unit->getID()); // it stops as its place was reserved
+			(void)(attackMove ? p.ai->aiAttackMoveToPositionAndFaceDirection(p.at, angle, source) : p.ai->aiMoveToPositionAndOrientate(p.at, angle, source));
 		}
 		else
 		{
-			p.ai->aiMoveToPosition(p.at, source);
-		}
-		if (attackMove)
-		{
-			p.ai->armAttackMove(p.ai->stateMachine().goalPosition());
+			attackMove ? (void)p.ai->aiAttackMoveToPosition(p.at, source) : p.ai->aiMoveToPosition(p.at, source);
 		}
 	}
 }

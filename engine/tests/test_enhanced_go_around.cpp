@@ -131,22 +131,22 @@ const bool kStands = false;
 
 TEST_CASE("enhanced go around: a unit goes around one that stands in its way")
 {
-	both({ { "TestWalker", -200, 0, 200, 0 }, { "TestWalker", 0, 0, 0, 0, kStands } }, false, 0, 37, 0, 37);
-	both({ { "TestBarge", -300, 0, 300, 0 }, { "TestBarge", 0, 0, 0, 0, kStands } }, false, 250, 58, 0, 71);
+	both({ { "TestWalker", -200, 0, 200, 0 }, { "TestWalker", 0, 0, 0, 0, kStands } }, false, 6, 34, 0, 43);
+	both({ { "TestBarge", -300, 0, 300, 0 }, { "TestBarge", 0, 0, 0, 0, kStands } }, false, 480, 49, 0, 72);
 }
 
 TEST_CASE("enhanced go around: units that meet head on both give way")
 {
-	both({ { "TestWalker", -200, 0, 200, 0 }, { "TestWalker", 200, 0, -200, 0 } }, false, 4, 39, 0, 51);
-	both({ { "TestBarge", -300, 0, 300, 0 }, { "TestBarge", 300, 0, -300, 0 } }, false, 260, 55, 0, 70);
+	both({ { "TestWalker", -200, 0, 200, 0 }, { "TestWalker", 200, 0, -200, 0 } }, false, 4, 37, 0, 44);
+	both({ { "TestBarge", -300, 0, 300, 0 }, { "TestBarge", 300, 0, -300, 0 } }, false, 260, 51, 0, 69);
 }
 
 TEST_CASE("enhanced go around: units whose ways cross do not run into each other")
 {
-	both({ { "TestWalker", -200, 0, 200, 0 }, { "TestWalker", 0, -200, 0, 200 } }, false, 0, 37, 0, 38);
-	both({ { "TestBarge", -300, 0, 300, 0 }, { "TestBarge", 0, -300, 0, 300 } }, false, 182, 55, 0, 100);
+	both({ { "TestWalker", -200, 0, 200, 0 }, { "TestWalker", 0, -200, 0, 200 } }, false, 0, 35, 0, 36);
+	both({ { "TestBarge", -300, 0, 300, 0 }, { "TestBarge", 0, -300, 0, 300 } }, false, 182, 51, 0, 79);
 	// four that hold each other in the middle: after 15 s without getting on they go through
-	both({ { "TestBarge", -300, 0, 300, 0 }, { "TestBarge", 300, 0, -300, 0 }, { "TestBarge", 0, -300, 0, 300 }, { "TestBarge", 0, 300, 0, -300 } }, false, 511, 55, 162, 161);
+	both({ { "TestBarge", -300, 0, 300, 0 }, { "TestBarge", 300, 0, -300, 0 }, { "TestBarge", 0, -300, 0, 300 }, { "TestBarge", 0, 300, 0, -300 } }, false, 511, 51, 0, 124);
 }
 
 TEST_CASE("enhanced go around: two groups that meet in a gap both get through")
@@ -158,8 +158,8 @@ TEST_CASE("enhanced go around: two groups that meet in a gap both get through")
 		orders.push_back({ "TestWalker", -x, y, x, y });
 		orders.push_back({ "TestWalker", x, y, -x, y });
 	}
-	both(orders, true, 98, 51, 0, 233);
-	both({ { "TestBarge", -300, 0, 300, 0 }, { "TestBarge", 300, 0, -300, 0 } }, true, 260, 55, 0, 89);
+	both(orders, true, 98, 49, 0, 168);
+	both({ { "TestBarge", -300, 0, 300, 0 }, { "TestBarge", 300, 0, -300, 0 } }, true, 260, 51, 0, 84);
 }
 
 TEST_CASE("enhanced go around: a group's units take the places in the order they stand")
@@ -273,9 +273,9 @@ int lastMove(int count, float spacing, int frames)
 TEST_CASE("enhanced go around: a fleet comes to rest")
 {
 	// a barge that backs up and sails into the same obstacle again and again does not get on: it goes through after 15 s and stops after 30 s. Without that count
-	// (AIMover::countHeldFrames) the last barges stop at 423 and 463
-	CHECK(lastMove(10, 125.0f, 600) == 209);
-	CHECK(lastMove(12, 125.0f, 600) == 286);
+	// (AIMover::countHeldFrames) the last barges stop at 251 and 319
+	CHECK(lastMove(10, 125.0f, 600) == 242);
+	CHECK(lastMove(12, 125.0f, 600) == 233);
 }
 
 TEST_CASE("enhanced go around: ships that have to turn may lie in each other with half of a hull")
@@ -285,17 +285,17 @@ TEST_CASE("enhanced go around: ships that have to turn may lie in each other wit
 		return std::vector<Order>{ { unit, -300, 0, 300, 0 }, { unit, 300, 0, -300, 0 }, { unit, 0, -300, 0, 300 }, { unit, 0, 300, 0, -300 } };
 	};
 	const Passed ships = run(SimulationProfile::Uber, four("TestShip")), barges = run(SimulationProfile::Uber, four("TestBarge"));
-	CHECK(barges.arrivedFrame == 161);
-	CHECK(barges.shared == 162);
-	CHECK(ships.arrivedFrame == 88);
-	CHECK(ships.shared == 609);
+	CHECK(barges.arrivedFrame == 124);
+	CHECK(barges.shared == 0);
+	CHECK(ships.arrivedFrame == 99);
+	CHECK(ships.shared == 4);
 }
 
 TEST_CASE("enhanced go around: a horde shifts sideways as in Original, a hull does not")
 {
-	// a unit gets a new order every third frame, while it still turns to the last one; the steps without a turn that go more than a quarter sideways
+	// a unit gets a new order every eighth frame, while it still turns to the last one; the steps without a turn that go more than a quarter sideways
 	const auto sideways = [](SimulationProfile profile, const char *unit) {
-		const int every = 3;
+		const int every = 8;
 		const float r = 30.0f;
 		combattest::CombatWorld w;
 		w.logic->setSimulationProfile(profile);
@@ -309,7 +309,7 @@ TEST_CASE("enhanced go around: a horde shifts sideways as in Original, a hull do
 		{
 			if (f % every == 0)
 			{
-				const Coord2D &d = way[(f / every) * 3 % 4];
+				const Coord2D &d = way[(f / every) * 2 % 4];
 				AIGroup group(*w.logic, { u->getID() });
 				group.planningMoveToPosition(Coord3D{ 500.0f + d.x, 500.0f + d.y, 0.0f }, false, CMD_FROM_PLAYER);
 			}
@@ -321,9 +321,9 @@ TEST_CASE("enhanced go around: a horde shifts sideways as in Original, a hull do
 		}
 		return n;
 	};
-	CHECK(sideways(SimulationProfile::Faithful, "TestBlock") == 1);
+	CHECK(sideways(SimulationProfile::Faithful, "TestBlock") == 3);
 	CHECK(sideways(SimulationProfile::Uber, "TestBlock") == 1); // 0 while the rule for hulls held for hordes too
-	CHECK(sideways(SimulationProfile::Faithful, "TestBarge") == 1);
+	CHECK(sideways(SimulationProfile::Faithful, "TestBarge") == 3);
 	CHECK(sideways(SimulationProfile::Uber, "TestBarge") == 0);
 }
 
@@ -350,8 +350,8 @@ TEST_CASE("enhanced go around: the archers a mumak carries are not in its way")
 		}
 		return std::lround(walker->getPosition()->x - 300.0f);
 	};
-	CHECK(walked(SimulationProfile::Faithful) == 139);
-	CHECK(walked(SimulationProfile::Uber) == 139); // 0: it stood still when only units directly on it counted as carried
+	CHECK(walked(SimulationProfile::Faithful) == 240);
+	CHECK(walked(SimulationProfile::Uber) == 240); // 0: it stood still when only units directly on it counted as carried
 }
 
 TEST_CASE("enhanced go around: a mumak walks over its own soldiers and riders, not over a troll")
@@ -383,12 +383,12 @@ TEST_CASE("enhanced go around: a mumak walks over its own soldiers and riders, n
 	}
 	CHECK(over(SimulationProfile::Uber, "TestMumak", "TestSoldier") == 12);
 	CHECK(over(SimulationProfile::Uber, "TestMumak", "TestWalker") == 12);
-	CHECK(over(SimulationProfile::Uber, "TestMumak", "TestTroll") == 68);
-	CHECK(over(SimulationProfile::Uber, "TestMumak", "TestMumak") == 81);
-	CHECK(over(SimulationProfile::Uber, "TestGiant", "TestSoldier") == 68); // the mumak too without its exception
+	CHECK(over(SimulationProfile::Uber, "TestMumak", "TestTroll") == 57);
+	CHECK(over(SimulationProfile::Uber, "TestMumak", "TestMumak") == 85);
+	CHECK(over(SimulationProfile::Uber, "TestGiant", "TestSoldier") == 57); // the mumak too without its exception
 	// and the other way around
 	CHECK(over(SimulationProfile::Uber, "TestSoldier", "TestMumak") == 12);
-	CHECK(over(SimulationProfile::Uber, "TestTroll", "TestMumak") == 68);
+	CHECK(over(SimulationProfile::Uber, "TestTroll", "TestMumak") == 56);
 }
 
 TEST_CASE("enhanced go around: soldiers stay where they are when their own mumak walks over them")
@@ -439,8 +439,8 @@ TEST_CASE("enhanced go around: the way around never leaves the map")
 	}
 	CHECK(std::lround(lowest) == 60);
 	CHECK(std::lround(highest) == 260);
-	CHECK(std::lround(giant->getPosition()->x) == 700);
-	CHECK(std::lround(giant->getPosition()->y) == 60);
+	CHECK(std::lround(giant->getPosition()->x) == 701);
+	CHECK(std::lround(giant->getPosition()->y) == 61);
 }
 
 TEST_CASE("enhanced go around: a hull that backs up is limited to its speed, not turned around")

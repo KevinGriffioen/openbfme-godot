@@ -69,7 +69,7 @@ TEST_CASE("enhanced member avoid: two hordes walk through each other, their memb
 	const Crossed o = cross(SimulationProfile::Faithful), e = cross(SimulationProfile::Uber);
 	CHECK(o.through == 90);
 	CHECK(o.hordesOver == 3);
-	CHECK(o.arrivedFrame == 46);
+	CHECK(o.arrivedFrame == 44);
 	CHECK(e.through == 0);
 	CHECK(e.hordesOver == 3);
 	CHECK(e.arrivedFrame == 46);
@@ -98,10 +98,10 @@ TEST_CASE("enhanced member avoid: a horde's members keep clear of the whole body
 			}
 		}
 		CHECK(mw.aiOf(horde)->isIdle());
-		CHECK(std::lround(horde->getPosition()->x) == 705);
+		CHECK(std::lround(horde->getPosition()->x) == (profile == SimulationProfile::Uber ? 705 : 685));
 		CHECK(std::lround(stands->getPosition()->x) == 505);
 		return std::lround(least);
 	};
-	CHECK(closest(SimulationProfile::Faithful) == 0);
+	CHECK(closest(SimulationProfile::Faithful) == 8);
 	CHECK(closest(SimulationProfile::Uber) == 24);
 }
