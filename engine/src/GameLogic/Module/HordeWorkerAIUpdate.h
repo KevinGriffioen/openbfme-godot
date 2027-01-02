@@ -11,7 +11,7 @@
 //   * update RW 0x89E669 (BFME2 0x49AEA4), privateRepair RW 0x89E7C1 (BFME2 0x49AFFC), the move to the structure RW 0x89E884 (BFME2 0x49B0BF), command 0x42
 //     RW 0x89E990 (BFME2 0x49B1CB), aiDoCommand RW 0x89E9F8 (BFME2 0x49B231), stop working RW 0x89E57C (BFME2 0x49ADB7), the working flag RW 0x89E623
 //     (BFME2 0x49AE5E), xfer RW 0x89E5CC (BFME2 0x49AE07).
-//   * what it may repair: ActionManager::canRepairObject RW 0x82D7F2.
+//   * whether it may repair a structure: ActionManager::canRepairObject RW 0x82D7F2 (BFME2 0x81CE99), the dozers' test, so an ally's structure is repaired too.
 // NOT PORTED: the byte + 0x4B8 (the constructor clears it, xfer saves it, no code of the class reads it); the constructor's first wake frame (the port's AI
 // modules all start with the scheduler's).
 // The parked PR #486 (Gleb302596555) ported the class before; this one is written from the binary again and reaches the player's orders.

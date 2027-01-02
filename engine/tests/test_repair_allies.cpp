@@ -74,7 +74,7 @@ struct Scene
 // asked as a script does, so that a structure the player does not see yet cannot be the reason of a refusal
 bool may(const Object *repairer, const Object *structure)
 {
-	return ActionManager::canRepairObject(*repairer, *structure, CMD_FROM_SCRIPT);
+	return ActionManager::canRepairObject(repairer, structure, CMD_FROM_SCRIPT);
 }
 } // namespace
 

@@ -105,7 +105,7 @@ void HordeWorkerAIUpdate::sendMembersToRepair(Object &structure, CommandSourceTy
 {
 	Object &horde = *getObject();
 	HordeContainInterface *contain = hordeContainOf(horde);
-	if (!contain || !ActionManager::canRepairObject(horde, structure, source))
+	if (!contain || !ActionManager::canRepairObject(&horde, &structure, source))
 	{
 		return;
 	}
@@ -202,7 +202,7 @@ bool HordeWorkerAIUpdate::aiEnter(Object *container, CommandSourceType source)
 	}
 	stopWorking();
 	const BodyModuleInterface *body = container->getBodyModule();
-	if (body && body->getHealth() < body->getMaxHealth() && ActionManager::canRepairObject(*getObject(), *container, source))
+	if (body && body->getHealth() < body->getMaxHealth() && ActionManager::canRepairObject(getObject(), container, source))
 	{
 		m_enterTarget = container->getID();
 		moveToStructure(*container, source);

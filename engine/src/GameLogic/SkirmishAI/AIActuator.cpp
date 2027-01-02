@@ -328,7 +328,7 @@ AIActuator::Click AIActuator::click(const Units &living, Object &target) const
 			const bool builder = anyone([&](const Object &o) { return &o != &target && o.isKindOfName("DOZER"); });
 			return builder && target.getControllingPlayer() == &m_player ? Click::Resume : Click::None;
 		}
-		if (anyone([&](const Object &o) { return &o != &target && ActionManager::canRepairObject(o, target, CMD_FROM_PLAYER); }))
+		if (anyone([&](const Object &o) { return &o != &target && ActionManager::canRepairObject(&o, &target, CMD_FROM_PLAYER); }))
 		{
 			return Click::Repair;
 		}

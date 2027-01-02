@@ -464,7 +464,7 @@ int CommandTranslator::evaluateContextCommand(Object *obj, const Coord3D *pos, E
 			{
 				continue;
 			}
-			dozer = dozer || (rising ? HudObjects::isLocallyControlled(m_ctx, *obj) : ActionManager::canRepairObject(*o, *obj, CMD_FROM_PLAYER));
+			dozer = dozer || (rising ? HudObjects::isLocallyControlled(m_ctx, *obj) : ActionManager::canRepairObject(o, obj, CMD_FROM_PLAYER));
 		}
 		if (dozer)
 		{
