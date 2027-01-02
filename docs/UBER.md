@@ -564,6 +564,12 @@ found no closest cell at all and gave no path, after 72% of all their cells.
   top of the first step (30k, 30 frames, a busy PC): 174 -> 161 ms default
   threads (clash frames 182 -> 154), 254 -> 237 ms one thread; the 10k battle
   within the noise. The Uber pin vector was regenerated again.
+- **Uber rule change (second step, a fix):** the pause does not end a
+  `findAttackPath` that found a cell in reach whose view of the victim is
+  blocked. The way around a long wall leads away from the victim first, so an
+  endpoint can come after such a pause. Archers ordered to attack over a castle
+  wall got the path to the wall instead and came up on top of it. They walk
+  around it now, as in Original. The Uber pin vector did not change.
 - **Uber rule change (third step, a fix):** an approximate search also
   covers a goal whose footprint fails on terrain or a structure
   (`checkDestination`, which ignores units), as in retail, yet such a goal

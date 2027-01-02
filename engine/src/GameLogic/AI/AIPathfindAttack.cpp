@@ -220,6 +220,7 @@ Path *Pathfinder::findAttackPath(const PathfindObject *obj, const PathfindLocomo
 	// lane UBER-3P (Uber profile only): the cell nearest the goal (squared cell distance) and the examined count when it last changed
 	int stallD2 = std::numeric_limits<int>::max();
 	unsigned stallAt = 0;
+	bool viewBlocked = false; // ... and whether a cell in reach was refused only because something stands in the line of fire
 	Path *result = nullptr;
 	bool done = false;
 	// 6. the search
@@ -269,6 +270,7 @@ Path *Pathfinder::findAttackPath(const PathfindObject *obj, const PathfindLocomo
 		if (range.inRangeFrom(centre, 0.0f) && checkDestination(obj, c->getXIndex(), c->getYIndex(), c->getLayer(), radius, center, &crowd, false))
 		{
 			bool blocked = checkView ? isAttackViewBlockedByObstacle(*obj, centre, victim, *victimPos) : false;
+			viewBlocked = viewBlocked || blocked;
 			if (c != parentCell)
 			{
 				const float sx = SimMath::subf32(centre.x, start.x), sy = SimMath::subf32(centre.y, start.y);
@@ -297,7 +299,9 @@ Path *Pathfinder::findAttackPath(const PathfindObject *obj, const PathfindLocomo
 		// lane UBER-3P (Uber profile only, docs/UBER.md): with no endpoint yet and the cell nearest the goal unchanged for kUberAttackStallCells examined cells,
 		// the search ends with the fallback the exhausted search gives (the path to the fallback cell). In the 30,000-troop clash 126 of 200 attack
 		// searches found no endpoint and spent 75% of their cells after such a pause; no endpoint of the other 74 came after one
-		if (m_uberLimits && acceptable == nullptr && examined - stallAt >= (unsigned)kUberAttackStallCells)
+		// Not while only the view is blocked: the way around a wall or a building leads away from the victim first, and the fallback cell lies at the wall
+		// (archers then came up on top of it)
+		if (m_uberLimits && !viewBlocked && acceptable == nullptr && examined - stallAt >= (unsigned)kUberAttackStallCells)
 		{
 			break;
 		}
