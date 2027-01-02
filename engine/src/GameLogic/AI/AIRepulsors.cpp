@@ -52,7 +52,7 @@ Object *findClosestRepulsor(Object &me, float range)
 		// RW 0x660D71: visible, or a computer player's and firing
 		return EmotionModules::visibleToScans(o) || (player && player->getPlayerType() == PLAYER_COMPUTER && InvisibilityManager::isFiring(o));
 	});
-	return logic.partition().getClosestObject(*me.getPosition(), range, FROM_CENTER_3D, { &repulsor, &visible });
+	return logic.partition().getClosestObject(*me.getPosition(), range, FROM_BOUNDINGSPHERE_2D, { &repulsor, &visible }); // RW 0x6FF3EE: type 1
 }
 
 bool seesRepulsor(AIUpdateInterface &ai)

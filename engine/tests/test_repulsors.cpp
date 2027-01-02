@@ -43,7 +43,8 @@ const char *const kArmed = "  WeaponSet\n    Conditions = None\n    Weapon = PRI
 std::string villagers()
 {
 	return person("Townsman", "CAN_BE_REPULSED") + person("Brave", "") + person("Watchman", "IMMOBILE", kArmed) + person("Unarmed", "IMMOBILE") +
-		person("Statue", "IMMOBILE INERT", kArmed);
+		person("Statue", "IMMOBILE INERT", kArmed) +
+		person("Tower", "STRUCTURE IMMOBILE", (std::string("  Geometry = CYLINDER\n  GeometryMajorRadius = 50\n  GeometryHeight = 60\n") + kArmed).c_str());
 }
 
 struct Village : combattest::CombatWorld
@@ -144,6 +145,18 @@ TEST_CASE("repulsors: a standing townsman runs in panic from an armed enemy he s
 	CHECK(state(man) == (unsigned)AI_WANDER_IN_PLACE);
 	CHECK_FALSE(panicking(man));
 	CHECK(distance(man, enemy) > 250.0f); // tolerance: the safe cell is farther than VisionRange 150 + RepulsedDistance 120, less one cell and the wander
+}
+
+TEST_CASE("repulsors: the distance is to the repulsor's bounding circle (RW 0x6FF3EE, type 1): a wide tower is seen from farther than its centre")
+{
+	Village v;
+	Object *man = v.unit("Townsman", 'A', 500.0f, 500.0f);
+	Object *tower = v.unit("Tower", 'B', 320.0f, 500.0f);
+	v.frames(1);
+	REQUIRE(distance(man, tower) == 180.0f);
+	// 180 to the centre, 130 to the edge
+	CHECK(findClosestRepulsor(*man, 150.0f) == tower);
+	CHECK(findClosestRepulsor(*man, 120.0f) == nullptr);
 }
 
 TEST_CASE("repulsors: nobody runs from a friend, an unarmed enemy, an inert one or a dead one, nor without EnableRepulsors, and only a CAN_BE_REPULSED unit runs")

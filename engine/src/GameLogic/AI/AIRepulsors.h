@@ -4,7 +4,7 @@
 // Repulsors: a civilian (KindOf CAN_BE_REPULSED) runs from an enemy it sees and from another civilian that was just hurt.
 //
 // TARGET FACTS (RotWK game.dat, caveat S-001; donor: ZH AI::findClosestRepulsor, PartitionFilterRepulsor, AIMoveAwayFromRepulsorsState, ObjectRepulsorHelper):
-//   * The scan RW 0x6FF3A2(me, range): nothing without AIData EnableRepulsors (+ 0x64); the closest object to me's position (distance type 1) that passes RW
+//   * The scan RW 0x6FF3A2(me, range): nothing without AIData EnableRepulsors (+ 0x64); the closest object to me's position (distance type 1, RW 0x6FF3EE: to its bounding circle) that passes RW
 //     0x66195E and is visible to my player (RW 0x660D71). RW 0x66195E: never me; an object with status REPULSOR (8) always; else alive (+ 0x458 bit 0), an ENEMY
 //     of mine (RW 0x68D7AB), able to attack (RW 0x691269) and, unless a STRUCTURE (KindOf 7), not INERT (KindOf 89).
 //   * Who scans, within its vision range (RW 0x68E43B): AIWanderState (RW 0x74BBCA .. 0x74BC06) and AIWanderInPlaceState (RW 0x750DC1 .. 0x750DDB) every
