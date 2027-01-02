@@ -10,7 +10,8 @@ will stand; releasing the button gives the order.
 | A longer or shorter line | Battalions stand wider and thinner, or narrower and deeper. A line too short for all of them puts battalions behind each other |
 | Mouse wheel during the drag | Next or previous formation; its name appears on screen |
 | Left button or Escape during the drag | Cancels |
-| Right click | The normal order, unchanged |
+| Right click | The normal order, unchanged. The line starts only where the game itself takes the press for a drag (`Mouse.ini`: more than `DragTolerance` pixels, held for `DragToleranceMS`) |
+| Right press on an enemy, a neutral object or a building | Never draws a line: it is an order to that object |
 | Middle drag up or down | Tilts the view: up to straight above, down to just over the ground |
 | Middle drag left or right | Rotates the view, unchanged |
 | Middle click | Resets the view, unchanged |

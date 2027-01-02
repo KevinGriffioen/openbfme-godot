@@ -5,6 +5,7 @@
 #include "CombatTestUtil.h"
 #include "GameClient/FormationAssistant.h"
 #include "GameClient/FormationPlacement.h"
+#include "GameClient/HudObjects.h"
 #include "GameLogic/AI/BattleLine.h"
 #include "GameLogic/Object/Contain/HordeContainCore.h"
 
@@ -89,9 +90,10 @@ struct FlatView : TacticalView
 	Coord3D position() const override { return {}; }
 	void lookAt(const Coord3D &) override {}
 };
+const char kHouse[] = "Object House\n  KindOf = STRUCTURE SELECTABLE IMMOBILE\n  Body = ActiveBody ModuleTag_Body\n    MaxHealth = 100\n  End\nEnd\n";
 struct Rig
 {
-	combattest::CombatWorld world;
+	combattest::CombatWorld world{ kHouse };
 	FlatView view;
 	InGameUI ui;
 	MessageStream stream;
@@ -106,6 +108,7 @@ struct Rig
 		REQUIRE_MESSAGE(formations.scan(kData, &error), error);
 		world.logic->setSimulationProfile(profile);
 		ctx.formations = &formations;
+		ctx.mouse = { 15, 5, 150 }; // retail Mouse.ini
 		for (int i = 0; i < 3; ++i)
 		{
 			units.push_back(world.unit("Slasher", 'A', 100.0f + 40.0f * (float)i, 100));
@@ -189,7 +192,7 @@ TEST_CASE("battle line: a right drag draws the front, its release orders what th
 	CHECK(r.placement.battleLineShape() == BattleLine::SHAPE_RANKS);
 	CHECK(r.shown == "Formation: Ranks: archers behind");
 	const auto preview = r.ui.formationSlots;
-	const auto out = r.send(mouse(CMSG_RAW_MOUSE_RIGHT_BUTTON_UP, 700, 300));
+	const auto out = r.send(mouse(CMSG_RAW_MOUSE_RIGHT_BUTTON_UP, 700, 300, 1150));
 	REQUIRE(out.size() == 1);
 	CHECK(out[0].type() == MSG_DO_MOVETO_FORMATION);
 	REQUIRE(out[0].argumentCount() == 5);
@@ -222,6 +225,62 @@ TEST_CASE("battle line: the left button cancels, and a right click still is one"
 	REQUIRE(out.size() == 2);
 	CHECK(out[0].type() == CMSG_RAW_MOUSE_RIGHT_BUTTON_DOWN);
 	CHECK(out[1].type() == CMSG_RAW_MOUSE_RIGHT_BUTTON_UP);
+}
+
+TEST_CASE("battle line: a click with an unsteady or quick hand is a click, not a line")
+{
+	Rig r;
+	// 15 pixels are within DragTolerance, however long the button is held
+	CHECK(r.send(mouse(CMSG_RAW_MOUSE_RIGHT_BUTTON_DOWN, 300, 300)).empty());
+	CHECK(r.send(mouse(CMSG_RAW_MOUSE_POSITION, 315, 285)).size() == 1);
+	CHECK_FALSE(r.ui.formationActive);
+	auto out = r.send(mouse(CMSG_RAW_MOUSE_RIGHT_BUTTON_UP, 315, 285, 2000));
+	REQUIRE(out.size() == 2);
+	CHECK(out[0].type() == CMSG_RAW_MOUSE_RIGHT_BUTTON_DOWN);
+	CHECK(out[0].arg(0).pixel.x == 300);
+	CHECK(out[1].type() == CMSG_RAW_MOUSE_RIGHT_BUTTON_UP);
+	CHECK(r.send(ClientMessage(CMSG_MOUSE_RIGHT_CLICK)).size() == 1);
+	// further, but released after 149 ms: a click by DragToleranceMS
+	CHECK(r.send(mouse(CMSG_RAW_MOUSE_RIGHT_BUTTON_DOWN, 300, 300)).empty());
+	CHECK(r.send(mouse(CMSG_RAW_MOUSE_POSITION, 316, 300)).empty());
+	CHECK(r.ui.formationActive);
+	out = r.send(mouse(CMSG_RAW_MOUSE_RIGHT_BUTTON_UP, 316, 300, 1149));
+	REQUIRE(out.size() == 2);
+	CHECK(out[0].type() == CMSG_RAW_MOUSE_RIGHT_BUTTON_DOWN);
+	CHECK(out[1].type() == CMSG_RAW_MOUSE_RIGHT_BUTTON_UP);
+	CHECK_FALSE(r.ui.formationActive);
+	CHECK(r.ui.formationSlots.empty());
+	CHECK(r.send(ClientMessage(CMSG_MOUSE_RIGHT_CLICK)).size() == 1);
+	// and the next drag draws again
+	CHECK(r.send(mouse(CMSG_RAW_MOUSE_RIGHT_BUTTON_DOWN, 300, 300)).empty());
+	CHECK(r.send(mouse(CMSG_RAW_MOUSE_POSITION, 700, 300)).empty());
+	out = r.send(mouse(CMSG_RAW_MOUSE_RIGHT_BUTTON_UP, 700, 300, 1150));
+	REQUIRE(out.size() == 1);
+	CHECK(out[0].type() == MSG_DO_MOVETO_FORMATION);
+}
+
+TEST_CASE("battle line: a press on an enemy or a building never draws a line, one on an own unit does")
+{
+	Rig r;
+	const Object *enemy = r.world.unit("Slasher", 'B', 500, 300), *house = r.world.unit("House", 'A', 500, 500);
+	REQUIRE(r.units[0]->getRelationship(*enemy) == ENEMIES);
+	REQUIRE(r.units[0]->getRelationship(*house) == ALLIES);
+	for (const Object *target : { enemy, house })
+	{
+		const int x = (int)target->getPosition()->x, y = (int)target->getPosition()->y;
+		CAPTURE(y);
+		REQUIRE(HudObjects::pickForHover(r.ctx, { x, y }) == target);
+		CHECK(r.send(mouse(CMSG_RAW_MOUSE_RIGHT_BUTTON_DOWN, x, y)).empty());
+		const auto out = r.send(mouse(CMSG_RAW_MOUSE_POSITION, 700, y));
+		REQUIRE(out.size() == 2);
+		CHECK(out[0].type() == CMSG_RAW_MOUSE_RIGHT_BUTTON_DOWN);
+		CHECK_FALSE(r.ui.formationActive);
+		r.send(mouse(CMSG_RAW_MOUSE_RIGHT_BUTTON_UP, 700, y, 2000));
+	}
+	REQUIRE(HudObjects::pickForHover(r.ctx, { 100, 100 }) == r.units[0]);
+	r.send(mouse(CMSG_RAW_MOUSE_RIGHT_BUTTON_DOWN, 100, 100));
+	r.send(mouse(CMSG_RAW_MOUSE_POSITION, 700, 300));
+	CHECK(r.ui.formationActive);
 }
 
 TEST_CASE("battle line: without Enhanced or with the setting off a right drag goes on to the camera")

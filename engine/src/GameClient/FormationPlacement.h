@@ -49,7 +49,9 @@ class FormationPlacement : public MessageTranslator
 	}
 
   private:
+	bool canBeginLine(const ClientMessage &press, std::vector<ObjectID> &ids) const;
 	bool beginLine(const ClientMessage &press, const ICoord2D &pixel);
+	void endLineAsClick(const ClientMessage &release);
 	bool terrainAt(const ICoord2D &pixel, Coord3D &out) const;
 	void aimLine(const ICoord2D &pixel);
 	bool m_battleLines = false, m_line = false;
@@ -60,6 +62,7 @@ class FormationPlacement : public MessageTranslator
 	bool eligible(const ICoord2D &pixel, bool &rotatingArc, std::vector<ObjectID> &ids) const;
 	HudContext &m_ctx;
 	std::unique_ptr<ClientMessage> m_firstPress;
+	std::unique_ptr<ClientMessage> m_linePress; ///< battle lines: the right press the line was drawn from
 	bool m_left = false, m_right = false, m_consumed = false, m_controller = false;
 	Coord3D m_anchor{}, m_end{};
 	bool m_rotatingArc = false;

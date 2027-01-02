@@ -588,15 +588,24 @@ bool FormationPlacement::terrainAt(const ICoord2D &pixel, Coord3D &out) const
 	return !(terrain && terrain->getLargestExtent(mx, my) && (out.x < 0 || out.y < 0 || out.x > mx || out.y > my));
 }
 
+// Whether dragging from the held right press would draw a line. Not from an enemy, a neutral object or a building: that press is an order to it
+bool FormationPlacement::canBeginLine(const ClientMessage &press, std::vector<ObjectID> &ids) const
+{
+	bool rotatingArc = false;
+	if (!m_battleLines || !m_ctx.logic.uber() || press.type() != CMSG_RAW_MOUSE_RIGHT_BUTTON_DOWN || !eligible(press.arg(0).pixel, rotatingArc, ids) || rotatingArc)
+		return false;
+	const Object *under = HudObjects::pickForHover(m_ctx, press.arg(0).pixel);
+	return !under || (!under->isKindOfName("STRUCTURE") && m_ctx.logic.findObjectByID(ids.front())->getRelationship(*under) == ALLIES);
+}
+
 // `press` is the held right press, `pixel` where the pointer is now
 bool FormationPlacement::beginLine(const ClientMessage &press, const ICoord2D &pixel)
 {
-	bool rotatingArc = false;
 	std::vector<ObjectID> ids;
 	Coord3D anchor;
-	if (!m_battleLines || !m_ctx.logic.uber() || press.type() != CMSG_RAW_MOUSE_RIGHT_BUTTON_DOWN || !eligible(press.arg(0).pixel, rotatingArc, ids) || rotatingArc ||
-		!terrainAt(press.arg(0).pixel, anchor))
+	if (!canBeginLine(press, ids) || !terrainAt(press.arg(0).pixel, anchor))
 		return false;
+	m_linePress = std::make_unique<ClientMessage>(press);
 	m_rotatingArc = false;
 	m_controller = false;
 	m_selection = std::move(ids);
@@ -631,6 +640,15 @@ void FormationPlacement::aimLine(const ICoord2D &pixel)
 	ui.formationSlots.clear();
 	for (auto &place : BattleLine::arrange(m_ctx.logic, *m_ctx.formations, m_selection, ui.formationAnchor, m_lineAngle, ui.formationLineWidth, m_shape))
 		ui.formationSlots.push_back({ place.object, place.position, m_lineAngle, 0, place.preview, std::move(place.figures) });
+}
+
+// The button was not held long enough for a drag (MouseSettings::isRightClick): no line, the press and its release go on as the click they are
+void FormationPlacement::endLineAsClick(const ClientMessage &release)
+{
+	cancel();
+	m_consumed = false;
+	m_firstPress = std::move(m_linePress);
+	replayFirstPress(release);
 }
 
 void FormationPlacement::aim(const ICoord2D &pixel)
@@ -752,11 +770,22 @@ MessageDisposition FormationPlacement::translate(const ClientMessage &msg)
 			return MessageDisposition::Destroy;
 		}
 	}
-	if (m_firstPress && t == CMSG_RAW_MOUSE_POSITION && !withinChordDistance(m_firstPress->arg(0).pixel, msg.arg(0).pixel) &&
-		beginLine(*m_firstPress, msg.arg(0).pixel))
+	if (m_firstPress && t == CMSG_RAW_MOUSE_POSITION && !withinChordDistance(m_firstPress->arg(0).pixel, msg.arg(0).pixel))
 	{
-		m_firstPress.reset();
-		return MessageDisposition::Destroy;
+		// a battle line starts where the game itself no longer takes the press for a click (DragTolerance); until then the press waits
+		std::vector<ObjectID> ids;
+		if (!m_ctx.mouse.isDragging(m_firstPress->arg(0).pixel, msg.arg(0).pixel) && canBeginLine(*m_firstPress, ids))
+			return MessageDisposition::Keep;
+		if (beginLine(*m_firstPress, msg.arg(0).pixel))
+		{
+			m_firstPress.reset();
+			return MessageDisposition::Destroy;
+		}
+	}
+	if (m_line && rightUp && m_ctx.mouse.isRightClick(true, (unsigned)m_linePress->arg(2).integer, (unsigned)msg.arg(2).integer))
+	{
+		endLineAsClick(msg);
+		return MessageDisposition::Keep;
 	}
 	if (m_firstPress &&
 		((t == CMSG_RAW_MOUSE_POSITION && !withinChordDistance(m_firstPress->arg(0).pixel, msg.arg(0).pixel)) ||
